@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Криптографія. Лабораторні роботи</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <p class="course">Лабораторні роботи</p>
+      <h1>Cryptography</h1>
+      <p class="lead">Титар Ангеліна, варіант №22</p>
+    </div>
+
+    <nav class="lab-switch" aria-label="Лабораторні роботи">
+      <a class="lab-link" href="#lab1" data-lab="lab1">
+        <span class="lab-num">№1</span>
+        <span class="lab-name">Класичні шифри</span>
+        <span class="lab-desc">Цезар, Віженер, перестановка, частотний аналіз</span>
+      </a>
+      <a class="lab-link" href="#lab2" data-lab="lab2">
+        <span class="lab-num">№2</span>
+        <span class="lab-name">Авторизація і JWT</span>
+        <span class="lab-desc">SHA256, JSON Web Token, захищений шлях</span>
+      </a>
+      <a class="lab-link" href="#lab3" data-lab="lab3">
+        <span class="lab-num">№3</span>
+        <span class="lab-name">S-DES</span>
+        <span class="lab-desc">Блоковий шифр, варіант 22</span>
+      </a>
+      <a class="lab-link" href="#lab4" data-lab="lab4">
+        <span class="lab-num">№4</span>
+        <span class="lab-name">Діффі-Хеллман</span>
+        <span class="lab-desc">Обмін ключами, атака MITM</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- ===================== ЛАБОРАТОРНА №1 ===================== -->
+  <section class="lab" id="lab1">
+    <div class="lab-head">
+      <h2 class="lab-title">Лабораторна робота №1</h2>
+      <p class="lab-topic">Шифр Цезаря. Шифр перестановки. Додатково шифр Віженера і діаграми частот літер.</p>
+      <nav class="tabs" role="tablist" aria-label="Шифри">
+        <button class="tab active" data-tab="caesar" role="tab">Цезар</button>
+        <button class="tab" data-tab="vigenere" role="tab">Віженер</button>
+        <button class="tab" data-tab="perm" role="tab">Перестановка</button>
+        <button class="tab" data-tab="crack" role="tab">Частотний аналіз</button>
+      </nav>
+    </div>
+
+    <div class="lab-body">
+      <!-- ===== ШИФР ЦЕЗАРЯ ===== -->
+      <section class="panel active" id="caesar">
+        <div class="card">
+          <div class="card-head">
+            <h2>Шифр Цезаря</h2>
+            <p class="hint">Кожна літера зсувається на K позицій в алфавіті. Пробіли і розділові знаки не змінюються.</p>
+          </div>
+
+          <div class="controls">
+            <label class="field">
+              <span>Алфавіт</span>
+              <select id="caesar-lang">
+                <option value="ua">Український, 33 літери</option>
+                <option value="en">Англійський, 26 літер</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Ключ K = <b id="caesar-key-val">5</b></span>
+              <input type="range" id="caesar-key" min="1" max="32" value="5">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Текст</span>
+            <textarea id="caesar-input" rows="4">Криптографія вивчає способи захисту інформації від сторонніх людей. Ще в Стародавньому Римі Юлій Цезар зсував кожну літеру своїх листів на три позиції, щоб гонець не зміг прочитати наказ.</textarea>
+          </label>
+
+          <div class="buttons">
+            <button class="btn btn-primary" id="caesar-enc">Зашифрувати</button>
+            <button class="btn btn-secondary" id="caesar-dec">Розшифрувати</button>
+            <button class="btn btn-text" id="caesar-swap">Підставити результат у текст</button>
+          </div>
+
+          <div class="field">
+            <span>Результат</span>
+            <output class="result" id="caesar-output"></output>
+          </div>
+
+          <div class="alphabet" id="caesar-alphabet"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Частоти літер</h2>
+            <p class="hint">Анімація бере символи вхідного тексту і результату по одному та додає їх до діаграми.</p>
+          </div>
+          <div class="chart-head">
+            <button class="btn btn-small" id="caesar-play">Відтворити появу символів</button>
+            <span class="live-char" id="caesar-live"></span>
+          </div>
+          <div class="chart" id="caesar-chart"></div>
+          <div class="legend">
+            <span><i class="dot dot-in"></i>Вхідний текст</span>
+            <span><i class="dot dot-out"></i>Результат</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ШИФР ВІЖЕНЕРА ===== -->
+      <section class="panel" id="vigenere">
+        <div class="card">
+          <div class="card-head">
+            <h2>Шифр Віженера</h2>
+            <p class="hint">Ключове слово повторюється вздовж тексту. Кожна літера зсувається на номер відповідної літери ключа, тому одна й та сама літера тексту може перейти в різні літери шифротексту.</p>
+          </div>
+
+          <div class="controls">
+            <label class="field">
+              <span>Алфавіт</span>
+              <select id="vig-lang">
+                <option value="ua">Український, 33 літери</option>
+                <option value="en">Англійський, 26 літер</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Ключове слово</span>
+              <input type="text" id="vig-key" value="КЛЮЧ">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Текст</span>
+            <textarea id="vig-input" rows="4">Криптографія вивчає способи захисту інформації від сторонніх людей. Ще в Стародавньому Римі Юлій Цезар зсував кожну літеру своїх листів на три позиції, щоб гонець не зміг прочитати наказ.</textarea>
+          </label>
+
+          <div class="buttons">
+            <button class="btn btn-primary" id="vig-enc">Зашифрувати</button>
+            <button class="btn btn-secondary" id="vig-dec">Розшифрувати</button>
+            <button class="btn btn-text" id="vig-swap">Підставити результат у текст</button>
+          </div>
+
+          <div class="field">
+            <span>Результат</span>
+            <output class="result" id="vig-output"></output>
+          </div>
+
+          <h3>Перші літери тексту і ключа</h3>
+          <div class="table-wrap"><table class="grid steps" id="vig-table"></table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Частоти літер</h2>
+            <p class="hint">Шифр Віженера вирівнює діаграму. Індекс збігу показує, наскільки розподіл схожий на природну мову (≈ 0,055) чи на випадковий текст (1 / n).</p>
+          </div>
+          <div class="stats" id="vig-stats"></div>
+          <div class="chart-head">
+            <button class="btn btn-small" id="vig-play">Відтворити появу символів</button>
+            <span class="live-char" id="vig-live"></span>
+          </div>
+          <div class="chart" id="vig-chart"></div>
+          <div class="legend">
+            <span><i class="dot dot-in"></i>Вхідний текст</span>
+            <span><i class="dot dot-out"></i>Результат</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ШИФР ПЕРЕСТАНОВКИ ===== -->
+      <section class="panel" id="perm">
+        <div class="card">
+          <div class="card-head">
+            <h2>Шифр перестановки</h2>
+            <p class="hint">Текст записується в таблицю по рядках, а читається по стовпцях у порядку літер ключа.</p>
+          </div>
+
+          <div class="controls">
+            <label class="field">
+              <span>Ключове слово</span>
+              <input type="text" id="perm-key" value="Шифр">
+            </label>
+            <label class="field">
+              <span>Заповнювач порожніх клітинок</span>
+              <select id="perm-pad">
+                <option value="">Без заповнювача</option>
+                <option value=" ">Пробіл</option>
+                <option value="*">Зірочка *</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Текст</span>
+            <textarea id="perm-input" rows="3">Титар Ангеліна</textarea>
+          </label>
+
+          <div class="buttons">
+            <button class="btn btn-primary" id="perm-enc">Зашифрувати</button>
+            <button class="btn btn-secondary" id="perm-dec">Розшифрувати</button>
+            <button class="btn btn-text" id="perm-swap">Підставити результат у текст</button>
+          </div>
+
+          <div class="field">
+            <span>Результат</span>
+            <output class="result" id="perm-output"></output>
+          </div>
+
+          <h3>Таблиця перестановки</h3>
+          <div class="table-wrap"><table class="grid" id="perm-table"></table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Частоти літер</h2>
+            <p class="hint">Шифр перестановки лише змінює порядок літер, тому обидві діаграми збігаються.</p>
+          </div>
+          <div class="chart-head">
+            <button class="btn btn-small" id="perm-play">Відтворити появу символів</button>
+            <span class="live-char" id="perm-live"></span>
+          </div>
+          <div class="chart" id="perm-chart"></div>
+          <div class="legend">
+            <span><i class="dot dot-in"></i>Вхідний текст</span>
+            <span><i class="dot dot-out"></i>Результат</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ЧАСТОТНИЙ АНАЛІЗ ===== -->
+      <section class="panel" id="crack">
+        <div class="card">
+          <div class="card-head">
+            <h2>Злам шифру Цезаря</h2>
+            <p class="hint">Програма шукає найчастішу літеру шифротексту і припускає, що вона відповідає найчастішій літері мови («О» для української, «E» для англійської). Потім вона перевіряє всі ключі за критерієм χ² і вибирає той, після якого текст найбільше схожий на природну мову.</p>
+          </div>
+
+          <label class="field">
+            <span>Алфавіт</span>
+            <select id="crack-lang">
+              <option value="ua">Український</option>
+              <option value="en">Англійський</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Шифротекст</span>
+            <textarea id="crack-input" rows="4">Пхлфчужхдщмґ єлєядї цфуцуел кдьлцчш мтщухсдюмн єми цчухуттмь ргиіо. Бі є Цчдхуидєтвусш Хлсм Грмо Юікдх кцшєдє пуйтш рмчіхш цєунь рлцчмє тд чхл фуклюмн, буе жутіюв ті ксмж фхуялчдчл тдпдк.</textarea>
+          </label>
+
+          <div class="buttons">
+            <button class="btn btn-primary" id="crack-run">Знайти ключ</button>
+          </div>
+
+          <div class="crack-result" id="crack-result"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Частоти шифротексту і мови</h2>
+            <p class="hint">Перша серія показує частоти літер шифротексту, друга показує еталонні частоти мови з таблиці 1.3.</p>
+          </div>
+          <div class="chart" id="crack-chart"></div>
+          <div class="legend">
+            <span><i class="dot dot-in"></i>Шифротекст</span>
+            <span><i class="dot dot-out"></i>Мова</span>
+          </div>
+          <h3>П’ять найкращих ключів за χ²</h3>
+          <div class="table-wrap"><table class="grid candidates" id="crack-table"></table></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== ЛАБОРАТОРНА №2 ===================== -->
+  <section class="lab" id="lab2" hidden>
+    <div class="lab-head">
+      <h2 class="lab-title">Лабораторна робота №2</h2>
+      <p class="lab-topic">Автентифікація з використанням сторонніх сервісів. JSON вебтокени.</p>
+      <ol class="auth-steps">
+        <li id="step-1">Вхід</li>
+        <li id="step-2">Токен</li>
+        <li id="step-3">Захищений шлях</li>
+      </ol>
+    </div>
+
+    <div class="lab-body lab2-grid">
+      <!-- ===== 1. Вхід ===== -->
+      <section class="card" id="login-card">
+        <div class="card-head">
+          <h2>Вхід за логіном і паролем</h2>
+          <p class="hint">Логін дорівнює прізвищу, пароль дорівнює імені. Сервер порівнює SHA256-хеш введеного пароля з хешем у базі.</p>
+        </div>
+
+        <div class="controls">
+          <label class="field">
+            <span>Логін</span>
+            <input type="text" id="login" value="Tytar" autocomplete="username">
+          </label>
+          <label class="field">
+            <span>Пароль</span>
+            <input type="password" id="password" value="Anhelina" autocomplete="current-password">
+          </label>
+        </div>
+
+        <p class="hash-line">SHA256 пароля: <code id="hash-preview">…</code></p>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="btn-login">Увійти</button>
+          <a class="btn btn-secondary" href="/login" target="_blank">Відкрити /login у браузері</a>
+        </div>
+
+        <div class="answer" id="login-answer"></div>
+      </section>
+
+      <!-- ===== База ===== -->
+      <section class="card" id="db-card">
+        <div class="card-head">
+          <h2>База користувачів</h2>
+          <p class="hint">Сервер зберігає лише SHA256-хеші паролів, без солі.</p>
+        </div>
+        <div class="table-wrap"><table class="db" id="db-table"></table></div>
+      </section>
+
+      <!-- ===== 2. Токен ===== -->
+      <section class="card" id="token-card">
+        <div class="card-head">
+          <h2>JWT-токен</h2>
+          <p class="hint">Токен містить логін та id користувача і підписаний алгоритмом HS256. Кольори позначають три частини токена.</p>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="btn-token">Отримати токен</button>
+          <button class="btn btn-secondary" id="btn-copy" disabled>Скопіювати</button>
+          <a class="btn btn-text" href="https://jwt.io/" target="_blank" rel="noopener">Перевірити на jwt.io</a>
+        </div>
+
+        <div class="token-box" id="token-box">Натисни «Отримати токен», щоб сервер видав JWT.</div>
+
+        <div class="timer" id="timer" hidden>
+          <span>Токен дійсний ще</span>
+          <b id="timer-value">--:--</b>
+          <div class="timer-bar"><div id="timer-fill"></div></div>
+        </div>
+
+        <div class="parts">
+          <div class="part part-header">
+            <h3>Header</h3>
+            <pre id="part-header">{}</pre>
+          </div>
+          <div class="part part-payload">
+            <h3>Payload</h3>
+            <pre id="part-payload">{}</pre>
+          </div>
+          <div class="part part-signature">
+            <h3>Signature</h3>
+            <pre>HMACSHA256(
+    base64UrlEncode(header) + "." +
+    base64UrlEncode(payload),
+    secret)</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 3. Захищений шлях ===== -->
+      <section class="card" id="protected-card">
+        <div class="card-head">
+          <h2>Захищений шлях /protected</h2>
+          <p class="hint">Запит надсилає заголовок <code>Authorization: Bearer &lt;token&gt;</code>. Зміни хоча б один символ токена, і сервер відповість кодом 403.</p>
+        </div>
+
+        <label class="field">
+          <span>Bearer token</span>
+          <textarea id="bearer" rows="3" placeholder="Спершу отримай токен"></textarea>
+        </label>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="btn-protected">Відкрити /protected</button>
+          <button class="btn btn-secondary" id="btn-noauth">Запит без токена</button>
+          <a class="btn btn-text" href="/protected" target="_blank">Відкрити /protected у новій вкладці</a>
+        </div>
+
+        <div class="answer" id="protected-answer"></div>
+      </section>
+
+      <!-- ===== Postman ===== -->
+      <section class="card" id="postman-card">
+        <div class="card-head">
+          <h2>Перевірка в Postman</h2>
+        </div>
+        <ol class="postman">
+          <li><b>GET /login</b>, вкладка Authorization, тип Basic Auth, логін і пароль.</li>
+          <li><b>POST /token</b>, вкладка Body, формат raw JSON: <code>{"login":"Tytar","password":"Anhelina"}</code></li>
+          <li><b>GET /protected</b>, вкладка Authorization, тип Bearer Token, токен з попереднього кроку.</li>
+        </ol>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== ЛАБОРАТОРНА №3 ===================== -->
+  <section class="lab" id="lab3" hidden>
+    <div class="lab-head">
+      <h2 class="lab-title">Лабораторна робота №3</h2>
+      <p class="lab-topic">Система блочного шифрування S-DES. Варіант 22, криптограма <code>11010110</code>, ключ <code>0011011101</code>.</p>
+      <nav class="tabs" role="tablist" aria-label="Частини роботи">
+        <button class="tab active" data-tab="sdes-main" role="tab">Розшифрування</button>
+        <button class="tab" data-tab="sdes-keys-tab" role="tab">Підключі</button>
+        <button class="tab" data-tab="sdes-rounds-tab" role="tab">Раунди FK</button>
+        <button class="tab" data-tab="sdes-check-tab" role="tab">Усі варіанти</button>
+      </nav>
+    </div>
+
+    <div class="lab-body">
+      <!-- ===== Розшифрування ===== -->
+      <section class="panel active" id="sdes-main">
+        <div class="card">
+          <div class="card-head">
+            <h2>Спрощений DES</h2>
+            <p class="hint">Алгоритм приймає 8-бітний блок і 10-бітний ключ. Розшифрування виконує ту саму схему, що й шифрування, лише підключі йдуть у порядку K2, K1.</p>
+          </div>
+
+          <div class="controls controls-3">
+            <label class="field">
+              <span>Варіант</span>
+              <select id="sdes-variant"></select>
+            </label>
+            <label class="field">
+              <span>Блок, 8 біт</span>
+              <input type="text" id="sdes-block" value="11010110" maxlength="8" inputmode="numeric" class="mono-input">
+            </label>
+            <label class="field">
+              <span>Ключ, 10 біт</span>
+              <input type="text" id="sdes-key" value="0011011101" maxlength="10" inputmode="numeric" class="mono-input">
+            </label>
+          </div>
+
+          <div class="buttons">
+            <button class="btn btn-primary" id="sdes-dec">Розшифрувати</button>
+            <button class="btn btn-secondary" id="sdes-enc">Зашифрувати</button>
+            <button class="btn btn-text" id="sdes-swap">Підставити результат у блок</button>
+          </div>
+
+          <div class="field">
+            <span id="sdes-output-label">Відкритий текст</span>
+            <output class="result result-big" id="sdes-output"></output>
+          </div>
+          <p class="error-line" id="sdes-error" hidden></p>
+
+          <div class="stats" id="sdes-stats"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Чотири операції, з яких складається S-DES</h2>
+            <p class="hint">Увесь алгоритм складається лише з цих чотирьох дій над бітами. Приклади взято з твого варіанта.</p>
+          </div>
+          <div class="ops" id="sdes-ops"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 id="sdes-flow-title">Схема розшифрування крок за кроком</h2>
+            <p class="hint">Натискай «Наступний крок», і програма відкриватиме функції IP, FK, SW, FK, IP⁻¹ по одній. Наведи курсор на біт, щоб побачити, з якого біта попереднього рядка він прийшов.</p>
+          </div>
+          <div class="seq-controls">
+            <button class="btn btn-primary btn-small" id="walk-next">Наступний крок</button>
+            <button class="btn btn-secondary btn-small" id="walk-all">Показати всі кроки</button>
+            <button class="btn btn-text btn-small" id="walk-reset">Почати спочатку</button>
+            <span class="seq-counter" id="walk-counter"></span>
+          </div>
+          <div class="explain" id="walk-explain"></div>
+          <div class="pipeline walk" id="sdes-pipeline"></div>
+          <div class="legend">
+            <span><i class="dot dot-in"></i>Біт 1</span>
+            <span><i class="dot dot-zero"></i>Біт 0</span>
+            <span><i class="dot dot-split"></i>Межа лівої і правої половин</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Підключі ===== -->
+      <section class="panel" id="sdes-keys-tab">
+        <div class="card">
+          <div class="card-head">
+            <h2>Генерація підключів K1 і K2</h2>
+            <p class="hint">Ключ проходить перестановку P10, ділиться на дві половини по 5 біт, кожна половина зсувається ліворуч. P8 вибирає з 10 біт вісім і дає підключ.</p>
+          </div>
+          <div class="pipeline" id="sdes-keyflow"></div>
+          <div class="parts parts-2" id="sdes-subkeys"></div>
+        </div>
+      </section>
+
+      <!-- ===== Раунди ===== -->
+      <section class="panel" id="sdes-rounds-tab">
+        <div class="card">
+          <div class="card-head">
+            <h2>Що відбувається всередині раунду</h2>
+            <p class="hint">Раунд FK змінює лише ліву половину блока. Права половина потрібна, щоб обчислити, як саме змінити ліву.</p>
+          </div>
+          <ol class="plain-steps">
+            <li><b>Розширення.</b> Права половина має 4 біти, а підключ має 8. Перестановка E/P повторює біти правої половини так, щоб їх стало 8.</li>
+            <li><b>XOR з підключем.</b> Програма порівнює 8 біт із підключем: однакові біти дають 0, різні дають 1. Так у раунд потрапляє ключ.</li>
+            <li><b>Заміна.</b> Перші 4 біти йдуть у таблицю S0, останні 4 біти йдуть у таблицю S1. Кожна таблиця повертає 2 біти, тож лишається 4.</li>
+            <li><b>Перестановка P4.</b> Ці 4 біти переставляються. Результат називають F(R, K).</li>
+            <li><b>XOR з лівою половиною.</b> F(R, K) ⊕ L дає нову ліву половину. Права половина виходить з раунду без змін.</li>
+          </ol>
+        </div>
+        <div class="card" id="sdes-round1"></div>
+        <div class="card" id="sdes-round2"></div>
+      </section>
+
+      <!-- ===== Варіанти ===== -->
+      <section class="panel" id="sdes-check-tab">
+        <div class="lab2-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2>Перевірка</h2>
+              <p class="hint">Якщо зашифрувати отриманий відкритий текст тим самим ключем, має вийти початкова криптограма.</p>
+            </div>
+            <div class="answer" id="sdes-check"></div>
+            <h3>Таблиці S0 і S1 з методички</h3>
+            <p class="hint">Вони відрізняються від класичних таблиць зі Столлінгса у двох клітинках: S0[3][3] = 1 і S1[0][0] = 1. З таблицями методички кожен варіант розшифровується у свій номер, тому програма бере саме їх.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Усі варіанти</h2>
+              <p class="hint">Ключ 0011011101. Натисни на рядок, щоб відкрити його схему.</p>
+            </div>
+            <div class="table-wrap"><table class="db variants" id="sdes-variants"></table></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== ЛАБОРАТОРНА №4 ===================== -->
+  <section class="lab" id="lab4" hidden>
+    <div class="lab-head">
+      <h2 class="lab-title">Лабораторна робота №4</h2>
+      <p class="lab-topic">Протокол Діффі-Хеллмана і атака «людина посередині» (MITM).</p>
+      <nav class="tabs" role="tablist" aria-label="Частини роботи">
+        <button class="tab active" data-tab="dh-protocol" role="tab">Протокол</button>
+        <button class="tab" data-tab="dh-mitm" role="tab">Атака MITM</button>
+        <button class="tab" data-tab="dh-terminal" role="tab">Запуск у терміналі</button>
+      </nav>
+    </div>
+
+    <div class="lab-body">
+      <!-- ===== Параметри ===== -->
+      <section class="card dh-params">
+        <div class="card-head">
+          <h2>Параметри</h2>
+          <p class="hint">Числа p і g відкриті, їх бачать усі. Секретні числа a, b, m₁, m₂ кожен учасник вибирає сам і нікому не передає.</p>
+        </div>
+
+        <div class="controls">
+          <label class="field">
+            <span>Набір параметрів</span>
+            <select id="dh-preset">
+              <option value="manual">Приклад з методички: p = 331, g = 204</option>
+              <option value="rfc">RFC 3526, група 14: p має 2048 біт, g = 2</option>
+              <option value="custom">Власні p і g</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Генератор g</span>
+            <input type="text" id="dh-g" class="mono-input">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Просте число p</span>
+          <textarea id="dh-p" rows="2" class="mono-input"></textarea>
+        </label>
+
+        <div class="controls controls-4">
+          <label class="field"><span>Секрет Аліси a</span><input type="text" id="dh-a" class="mono-input"></label>
+          <label class="field"><span>Секрет Боба b</span><input type="text" id="dh-b" class="mono-input"></label>
+          <label class="field"><span>Секрет Меллорі m₁</span><input type="text" id="dh-m1" class="mono-input"></label>
+          <label class="field"><span>Секрет Меллорі m₂</span><input type="text" id="dh-m2" class="mono-input"></label>
+        </div>
+
+        <div class="controls">
+          <label class="field">
+            <span>Повідомлення Аліси</span>
+            <input type="text" id="dh-msg" value="Бобе, переказую 500 грн на картку 4149 1111 2222 3333">
+          </label>
+          <label class="field">
+            <span>Що Меллорі підставить замість нього</span>
+            <input type="text" id="dh-fake" value="Бобе, переказую 500 грн на картку 5375 9999 8888 7777">
+          </label>
+        </div>
+
+        <div class="buttons">
+          <button class="btn btn-primary" id="dh-apply">Застосувати</button>
+          <button class="btn btn-secondary" id="dh-random">Згенерувати нові секрети</button>
+        </div>
+        <p class="error-line" id="dh-error" hidden></p>
+      </section>
+
+      <!-- ===== Протокол ===== -->
+      <section class="panel active" id="dh-protocol">
+        <div class="card">
+          <div class="card-head">
+            <h2>Обмін ключами між Алісою і Бобом</h2>
+            <p class="hint">Аліса і Боб хочуть отримати спільний секретний ключ, хоча всі їхні повідомлення читає Єва. Єва лише слухає мережу й нічого не змінює.</p>
+          </div>
+          <ol class="dh-stepper" id="proto-stepper"></ol>
+          <div class="dh-stage" id="proto-stage"></div>
+          <div class="seq-controls proto-nav">
+            <button class="btn btn-secondary btn-small" id="proto-prev">Назад</button>
+            <button class="btn btn-primary btn-small" id="proto-next">Далі</button>
+            <span class="seq-counter" id="proto-counter"></span>
+          </div>
+          <h3>Хто що знає</h3>
+          <p class="hint">Заповнена фішка означає, що учасник знає це число. Пунктир означає, що не знає.</p>
+          <div class="know-grid" id="proto-know"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Чи може Єва знайти ключ</h2>
+            <p class="hint">Єва знає p, g, A і B. Щоб отримати K, їй треба знайти a з рівняння gᵃ mod p = A (задача дискретного логарифма). Програма пробує всі значення a по черзі, але не більше ніж 5 млн спроб.</p>
+          </div>
+          <div class="buttons">
+            <button class="btn btn-primary" id="eve-brute">Підібрати a перебором</button>
+          </div>
+          <div class="stats" id="eve-stats" hidden></div>
+          <div class="answer" id="eve-answer"></div>
+        </div>
+      </section>
+
+      <!-- ===== MITM ===== -->
+      <section class="panel" id="dh-mitm">
+        <div class="card">
+          <div class="card-head">
+            <h2>Атака «людина посередині»</h2>
+            <p class="hint">Меллорі не лише читає канал, а й підміняє повідомлення. Аліса і Боб не перевіряють, від кого прийшов відкритий ключ, тому кожен із них домовляється про ключ з Меллорі.</p>
+          </div>
+          <div class="seq-controls">
+            <button class="btn btn-primary btn-small" data-seq="mitm" data-act="next">Наступний крок</button>
+            <button class="btn btn-secondary btn-small" data-seq="mitm" data-act="all">Показати всі кроки</button>
+            <button class="btn btn-text btn-small" data-seq="mitm" data-act="reset">Почати спочатку</button>
+            <span class="seq-counter" id="mitm-counter"></span>
+          </div>
+          <div class="seq seq-mitm" id="mitm-seq"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Порівняння ключів</h2>
+          </div>
+          <p class="hint">Аліса і Боб вважають, що мають спільний ключ. Насправді кожен із них має ключ із Меллорі.</p>
+          <div class="parts key-parts" id="mitm-keys"></div>
+          <h3>Які властивості інформації порушено</h3>
+          <ul class="violations">
+            <li><b>Конфіденційність.</b> Меллорі розшифрувала повідомлення Аліси і прочитала номер картки.</li>
+            <li><b>Цілісність.</b> Меллорі змінила текст, і Боб отримав інший номер картки. AES-GCM не знайшов підміни, бо Меллорі зашифрувала нове повідомлення правильним ключем Боба.</li>
+            <li><b>Автентичність.</b> Аліса і Боб вважають, що говорять одне з одним, хоча насправді кожен говорить з Меллорі.</li>
+          </ul>
+          <h3>Як захиститися</h3>
+          <p class="hint">Аліса і Боб мають перевірити, що відкритий ключ A або B справді належить співрозмовнику. Для цього A і B підписують цифровим підписом із сертифікатом (так працює TLS), або учасники порівнюють відбиток ключа іншим каналом, наприклад голосом (так роблять Signal і SSH).</p>
+        </div>
+      </section>
+
+      <!-- ===== Термінал ===== -->
+      <section class="panel" id="dh-terminal">
+        <div class="card">
+          <div class="card-head">
+            <h2>Термінал</h2>
+            <p class="hint">Натисни команду. Аліса, Боб і Меллорі обміняються повідомленнями, а термінал покаже, що кожен із них надіслав і отримав. Повідомлення шифрує AES-256-GCM, ключ шифру дорівнює SHA-256 від K. Команди з <code>:small</code> беруть числа з методички, решта бере 2048-бітне p з RFC 3526.</p>
+          </div>
+          <div class="buttons term-buttons">
+            <button class="btn btn-primary btn-small" data-term="dh">npm run dh</button>
+            <button class="btn btn-primary btn-small" data-term="mitm">npm run mitm</button>
+            <button class="btn btn-secondary btn-small" data-term="dh-small">npm run dh:small</button>
+            <button class="btn btn-secondary btn-small" data-term="mitm-small">npm run mitm:small</button>
+            <button class="btn btn-text btn-small" id="term-clear">Очистити</button>
+          </div>
+          <div class="term" id="term" aria-live="polite"><span class="t-gray">Вибери команду вище.</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Запуск на своєму комп’ютері</h2>
+            <p class="hint">Для звіту ті самі команди можна запустити з архіву проєкту. Там Аліса, Боб і Меллорі працюють як три окремі TCP-вузли на localhost: Боб слухає порт 5000, Меллорі слухає порт 5001.</p>
+          </div>
+          <table class="db db-plain">
+            <tr><th>Команда</th><th>Що відбувається</th></tr>
+            <tr><td><code>npm run dh</code></td><td>Аліса підключається напряму до Боба. Обидва отримують однаковий ключ, Боб читає повідомлення Аліси.</td></tr>
+            <tr><td><code>npm run mitm</code></td><td>Аліса підключається до Меллорі. Меллорі відкриває окреме з’єднання з Бобом, підміняє ключі й номер картки.</td></tr>
+            <tr><td><code>npm run dh:small</code><br><code>npm run mitm:small</code></td><td>Те саме з числами з методички: p = 331, g = 204, a = 46, b = 56.</td></tr>
+          </table>
+          <p class="hint terminal-note">У PowerShell команди пишуться як <code>npm.cmd run dh</code>.</p>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="footer">Титар Ангеліна, 2026</footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/lab1.js"></script>
+  <script src="js/lab2.js"></script>
+  <script src="js/sdes.js"></script>
+  <script src="js/lab3.js"></script>
+  <script src="js/dh.js"></script>
+  <script src="js/lab4.js"></script>
+</body>
+</html>
